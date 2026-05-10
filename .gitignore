@@ -1,0 +1,25 @@
+# macOS
+.DS_Store
+
+# Java / Maven
+backend/target/
+*.class
+
+# Node / Angular
+frontend/node_modules/
+frontend/dist/
+.angular/
+
+# Local database/runtime data
+data/
+*.log
+
+# IDEs
+.idea/
+.vscode/
+
+# Environment files
+.env
+.env.*
+!.env.example
+

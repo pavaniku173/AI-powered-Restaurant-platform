@@ -1,0 +1,252 @@
+<header class="site-header">
+  <nav class="nav-bar" aria-label="Lupeo's Party navigation">
+    <button type="button" class="brand" (click)="goToMenu()">
+      <span class="brand-mark">LP</span>
+      <span>
+        <strong>Party All Season</strong>
+        <small>Lupeo's Mexican Catering</small>
+      </span>
+    </button>
+
+    <div class="nav-actions">
+      <button type="button" (click)="goToMenu()">Menu</button>
+      <button type="button" (click)="goToCart()">Cart <span>{{ itemCount() }}</span></button>
+      <button type="button" class="checkout-link" (click)="goToCheckout()">Checkout</button>
+    </div>
+  </nav>
+  <div class="announcement-bar" aria-label="Order announcement">
+    <div class="announcement-track">
+      <span>We are accepting all orders</span>
+      <span>We are accepting all orders</span>
+      <span>We are accepting all orders</span>
+      <span>We are accepting all orders</span>
+    </div>
+  </div>
+</header>
+
+<main>
+  <section class="banner" *ngIf="view() === 'menu'">
+    <div class="banner-copy">
+      <p class="eyebrow">Mexican catering for parties, offices, and celebrations</p>
+      <h1>Bring the fiesta. We handle the food.</h1>
+      <p>
+        High-impact catering trays, taco bars, and party boxes built for easy ordering and memorable events.
+      </p>
+      <div class="banner-actions">
+        <a href="#menu-grid" class="primary-action">Build your catering order</a>
+        <button type="button" class="secondary-action" (click)="goToCart()">View cart</button>
+      </div>
+    </div>
+    <div class="banner-card">
+      <span>Feeds 10-25</span>
+      <strong>Party-ready packages</strong>
+      <p>Customize toppings, review totals, and checkout in minutes.</p>
+    </div>
+  </section>
+
+  <p class="notice" *ngIf="message()">{{ message() }}</p>
+
+  <section id="menu-grid" class="menu-page" *ngIf="view() === 'menu'">
+    <div class="section-heading">
+      <p class="eyebrow">Order online</p>
+      <h2>Explore Lupeo's Mexican favorites</h2>
+      <span>Choose an item, select toppings, add a note, and watch the price update before checkout.</span>
+    </div>
+
+    <p class="empty" *ngIf="loading()">Loading catering menu...</p>
+
+    <div class="menu-grid">
+      <article class="menu-card" *ngFor="let card of menuCards()">
+        <div class="food-photo" [style.background-image]="'url(' + card.photo + ')'">
+          <span>{{ card.badge }}</span>
+        </div>
+        <div class="menu-card-body">
+          <h3>{{ card.item.name }}</h3>
+          <p>{{ card.item.description }}</p>
+          <div class="menu-card-footer">
+            <strong>{{ card.item.price | currency }}</strong>
+            <button type="button" (click)="openOptions(card.item)">Select Options</button>
+          </div>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <section class="cart-page" *ngIf="view() === 'cart'">
+    <div class="page-title">
+      <p class="eyebrow">Shopping Cart</p>
+      <h2>Review your catering order</h2>
+    </div>
+
+    <div class="cart-layout">
+      <section class="cart-list">
+        <p class="empty in-card" *ngIf="cart().length === 0">Your cart is empty. Add a catering package from the menu.</p>
+
+        <article class="cart-row" *ngFor="let item of cart()">
+          <div>
+            <h3>{{ item.name }}</h3>
+            <p>{{ item.toppings.join(', ') || 'No toppings selected' }}</p>
+            <p *ngIf="item.preferences">{{ item.preferences }}</p>
+            <strong>{{ item.price | currency }}</strong>
+          </div>
+
+          <div class="quantity-tools">
+            <button type="button" (click)="decrement(item)">-</button>
+            <span>{{ item.quantity }}</span>
+            <button type="button" (click)="increment(item)">+</button>
+          </div>
+        </article>
+      </section>
+
+      <aside class="totals-card">
+        <h3>Order summary</h3>
+        <div>
+          <span>Subtotal</span>
+          <strong>{{ subtotal() | currency }}</strong>
+        </div>
+        <div>
+          <span>Tax</span>
+          <strong>{{ tax() | currency }}</strong>
+        </div>
+        <div class="grand-total">
+          <span>Total</span>
+          <strong>{{ total() | currency }}</strong>
+        </div>
+        <button type="button" class="checkout-button" (click)="goToCheckout()">Checkout</button>
+        <button type="button" class="text-button" (click)="goToMenu()">Add more catering</button>
+      </aside>
+    </div>
+  </section>
+
+  <section class="checkout-page" *ngIf="view() === 'checkout'">
+    <div class="page-title">
+      <p class="eyebrow">Secure checkout</p>
+      <h2>Complete your catering order</h2>
+    </div>
+
+    <div class="checkout-grid">
+      <section class="payment-panel">
+        <h3>Payment info</h3>
+        <div class="form-grid">
+          <label>
+            Contact name
+            <input type="text" [(ngModel)]="customerName" placeholder="Full name">
+          </label>
+          <label>
+            Phone
+            <input type="tel" [(ngModel)]="phone" placeholder="Phone number">
+          </label>
+          <label>
+            Email
+            <input type="email" [(ngModel)]="email" placeholder="Email address">
+          </label>
+          <label>
+            Catering date
+            <input type="date" [(ngModel)]="cateringDate">
+          </label>
+          <label class="full">
+            Name on card
+            <input type="text" [(ngModel)]="cardName" placeholder="Cardholder name">
+          </label>
+          <label class="full">
+            Card number
+            <input type="text" [(ngModel)]="cardNumber" placeholder="0000 0000 0000 0000">
+          </label>
+          <label>
+            Expiry
+            <input type="text" [(ngModel)]="expiry" placeholder="MM/YY">
+          </label>
+          <label>
+            ZIP
+            <input type="text" placeholder="Billing ZIP">
+          </label>
+        </div>
+        <button type="button" class="checkout-button" (click)="submitOrder()">Place catering order</button>
+      </section>
+
+      <aside class="order-panel">
+        <h3>Order summary</h3>
+        <article class="summary-line" *ngFor="let item of cart()">
+          <div>
+            <strong>{{ item.name }}</strong>
+            <span>{{ item.quantity }} x {{ item.price | currency }}</span>
+            <small>{{ item.preferences }}</small>
+          </div>
+          <b>{{ item.price * item.quantity | currency }}</b>
+        </article>
+
+        <div class="totals-mini">
+          <div><span>Subtotal</span><strong>{{ subtotal() | currency }}</strong></div>
+          <div><span>Tax</span><strong>{{ tax() | currency }}</strong></div>
+          <div class="grand-total"><span>Total</span><strong>{{ total() | currency }}</strong></div>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <section class="confirmation-page" *ngIf="view() === 'confirmation'">
+    <div class="confirmation-card">
+      <p class="eyebrow">Order received</p>
+      <h2>Lupeo's Party is on it.</h2>
+      <p *ngIf="lastOrder() as order">Order {{ order.id }} is now {{ order.status }}. Our catering team will confirm the details.</p>
+      <button type="button" class="primary-action" (click)="startAnotherOrder()">Start another order</button>
+    </div>
+  </section>
+</main>
+
+<section class="modal-backdrop" *ngIf="selectedItem() as item" (click)="closeOptions()">
+  <aside class="options-modal" (click)="$event.stopPropagation()">
+    <button type="button" class="modal-close" aria-label="Close options" (click)="closeOptions()">x</button>
+    <div class="modal-photo" [style.background-image]="'url(' + selectedPhoto() + ')'"></div>
+    <div class="modal-content">
+      <p class="eyebrow">Customize package</p>
+      <h2>{{ item.name }}</h2>
+      <p>{{ item.description }}</p>
+
+      <fieldset>
+        <legend>Favorite Toppings</legend>
+        <label class="checkbox-row" *ngFor="let topping of favoriteToppings">
+          <input
+            type="checkbox"
+            [checked]="selectedToppings().includes(topping.name)"
+            (change)="toggleTopping(topping.name)"
+          >
+          <span>{{ topping.name }}</span>
+          <b>+{{ topping.price | currency }}</b>
+        </label>
+      </fieldset>
+
+      <label class="custom-note">
+        Add a note or custom request
+        <textarea
+          rows="4"
+          [ngModel]="customizationNote()"
+          (ngModelChange)="customizationNote.set($event)"
+          placeholder="Add a note or customize this item, for example: extra spicy, no onions, sauce on the side..."
+        ></textarea>
+        <small>Custom preparation adds {{ 2 | currency }} when a note is included.</small>
+      </label>
+
+      <div class="price-box">
+        <div><span>Base price</span><strong>{{ selectedBasePrice() | currency }}</strong></div>
+        <div><span>Toppings</span><strong>{{ selectedToppingsPrice() | currency }}</strong></div>
+        <div><span>Custom note</span><strong>{{ customizationPrice() | currency }}</strong></div>
+        <div class="modal-total"><span>Item total</span><strong>{{ customizedUnitPrice() | currency }}</strong></div>
+      </div>
+
+      <button type="button" class="checkout-button" (click)="addToCart()">Add to Cart · {{ customizedUnitPrice() | currency }}</button>
+    </div>
+  </aside>
+</section>
+
+<footer class="site-footer">
+  <div>
+    <strong>Lupeo's Party</strong>
+    <p>Green chile energy, golden hospitality, red-hot catering trays.</p>
+  </div>
+  <div class="footer-links">
+    <span>Corporate events</span>
+    <span>Family parties</span>
+    <span>Taco bar specialists</span>
+  </div>
+</footer>

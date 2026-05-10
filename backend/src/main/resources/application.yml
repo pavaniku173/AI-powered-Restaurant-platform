@@ -1,0 +1,10 @@
+spring:
+  application:
+    name: restaurant-api
+  data:
+    mongodb:
+      uri: ${MONGODB_URI:mongodb://localhost:27017/restaurant_app}
+
+server:
+  port: ${PORT:8080}
+
