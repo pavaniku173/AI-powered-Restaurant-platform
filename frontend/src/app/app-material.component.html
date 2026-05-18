@@ -1,0 +1,386 @@
+<ng-container *ngIf="!authService.isAuthenticated(); else mainApp">
+  <app-auth></app-auth>
+</ng-container>
+
+<ng-template #mainApp>
+  <!-- Material Toolbar -->
+  <mat-toolbar color="primary" class="app-toolbar">
+    <mat-toolbar-row>
+      <button mat-icon-button>
+        <mat-icon>restaurant</mat-icon>
+      </button>
+      <span class="app-title">🌮 Restaurant Catering</span>
+
+      <span class="spacer"></span>
+
+      <div class="user-info-material" *ngIf="authService.currentUser() as user">
+        <mat-icon>account_circle</mat-icon>
+        <span class="username">{{ user.username }}</span>
+        <mat-chip *ngIf="authService.canManageMenu()" class="role-chip">
+          {{ authService.isAdmin() ? 'Admin' : 'Manager' }}
+        </mat-chip>
+      </div>
+
+      <button mat-button (click)="goToMenu()" [class.active-tab]="view() === 'menu'">
+        <mat-icon>restaurant_menu</mat-icon>
+        Menu
+      </button>
+
+      <button mat-button (click)="goToCart()" [class.active-tab]="view() === 'cart'" [matBadge]="itemCount()"
+              [matBadgeHidden]="itemCount() === 0" matBadgeColor="warn">
+        <mat-icon>shopping_cart</mat-icon>
+        Cart
+      </button>
+
+      <button mat-raised-button color="accent" (click)="logout()">
+        <mat-icon>logout</mat-icon>
+        Logout
+      </button>
+    </mat-toolbar-row>
+  </mat-toolbar>
+
+  <!-- Menu View -->
+  <div class="main-container" *ngIf="view() === 'menu'">
+    <div class="banner-material">
+      <h1>Order for Your Next Party or Gathering</h1>
+      <p *ngIf="!loading()">{{ menuItems().length }} delicious packages available</p>
+      <mat-progress-bar *ngIf="loading()" mode="indeterminate"></mat-progress-bar>
+      <mat-chip-set *ngIf="message()">
+        <mat-chip color="warn">{{ message() }}</mat-chip>
+      </mat-chip-set>
+    </div>
+
+    <div class="menu-grid-material">
+      <mat-card *ngFor="let card of menuCards()" class="menu-card-material">
+        <img mat-card-image [src]="card.photo" [alt]="card.item.name" class="menu-image">
+        <mat-chip class="badge-chip">{{ card.badge }}</mat-chip>
+
+        <mat-card-header>
+          <mat-card-title>{{ card.item.name }}</mat-card-title>
+          <mat-card-subtitle>{{ card.item.category }}</mat-card-subtitle>
+        </mat-card-header>
+
+        <mat-card-content>
+          <p>{{ card.item.description }}</p>
+        </mat-card-content>
+
+        <mat-card-actions>
+          <span class="price-tag">{{ card.item.price | currency }}</span>
+          <button mat-raised-button color="primary" (click)="openOptions(card.item)">
+            <mat-icon>edit</mat-icon>
+            Customize
+          </button>
+        </mat-card-actions>
+      </mat-card>
+    </div>
+  </div>
+
+  <!-- Customization Dialog -->
+  <div class="modal-backdrop" *ngIf="selectedItem()" (click)="closeOptions()">
+    <mat-card class="customization-dialog" (click)="$event.stopPropagation()">
+      <button mat-icon-button class="close-button" (click)="closeOptions()">
+        <mat-icon>close</mat-icon>
+      </button>
+
+      <img mat-card-image [src]="selectedPhoto()" [alt]="selectedItem()!.name" class="dialog-image">
+
+      <mat-card-header>
+        <mat-card-title>{{ selectedItem()!.name }}</mat-card-title>
+        <mat-card-subtitle>{{ selectedItem()!.description }}</mat-card-subtitle>
+      </mat-card-header>
+
+      <mat-card-content>
+        <mat-divider></mat-divider>
+
+        <h3 class="section-title">
+          <mat-icon>add_circle</mat-icon>
+          Favorite Toppings
+        </h3>
+
+        <mat-selection-list #toppingsList>
+          <mat-list-option *ngFor="let topping of favoriteToppings"
+                          [selected]="selectedToppings().includes(topping.name)"
+                          (click)="toggleTopping(topping.name)">
+            {{ topping.name }} <span class="topping-price">(+{{ topping.price | currency }})</span>
+          </mat-list-option>
+        </mat-selection-list>
+
+        <mat-divider></mat-divider>
+
+        <h3 class="section-title">
+          <mat-icon>note</mat-icon>
+          Special Instructions
+        </h3>
+
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>Dietary preferences, allergies, etc.</mat-label>
+          <textarea matInput rows="3"
+                    [value]="customizationNote()"
+                    (input)="customizationNote.set($any($event.target).value)"
+                    placeholder="Tell us about any special requirements..."></textarea>
+        </mat-form-field>
+
+        <mat-chip-set *ngIf="customizationNote().trim()">
+          <mat-chip color="accent">
+            <mat-icon>info</mat-icon>
+            Custom requests may add a {{ customizationPrice() | currency }} fee
+          </mat-chip>
+        </mat-chip-set>
+
+        <mat-divider></mat-divider>
+
+        <div class="price-summary">
+          <mat-list>
+            <mat-list-item>
+              <span matListItemTitle>Base price:</span>
+              <span matListItemLine>{{ selectedBasePrice() | currency }}</span>
+            </mat-list-item>
+            <mat-list-item *ngIf="selectedToppingsPrice() > 0">
+              <span matListItemTitle>Toppings:</span>
+              <span matListItemLine>+{{ selectedToppingsPrice() | currency }}</span>
+            </mat-list-item>
+            <mat-list-item *ngIf="customizationPrice() > 0">
+              <span matListItemTitle>Custom note:</span>
+              <span matListItemLine>+{{ customizationPrice() | currency }}</span>
+            </mat-list-item>
+            <mat-divider></mat-divider>
+            <mat-list-item class="total-item">
+              <span matListItemTitle><strong>Price per tray:</strong></span>
+              <span matListItemLine><strong>{{ customizedUnitPrice() | currency }}</strong></span>
+            </mat-list-item>
+          </mat-list>
+        </div>
+      </mat-card-content>
+
+      <mat-card-actions align="end">
+        <button mat-button (click)="closeOptions()">Cancel</button>
+        <button mat-raised-button color="primary" (click)="addToCart()">
+          <mat-icon>add_shopping_cart</mat-icon>
+          Add to Cart
+        </button>
+      </mat-card-actions>
+    </mat-card>
+  </div>
+
+  <!-- Cart View -->
+  <div class="main-container" *ngIf="view() === 'cart'">
+    <h1 class="page-title">
+      <mat-icon>shopping_cart</mat-icon>
+      Your Cart
+    </h1>
+
+    <div *ngIf="cart().length === 0" class="empty-state">
+      <mat-icon class="empty-icon">shopping_cart</mat-icon>
+      <h2>Your cart is empty</h2>
+      <p>Add some delicious items from our menu!</p>
+      <button mat-raised-button color="primary" (click)="goToMenu()">
+        <mat-icon>restaurant_menu</mat-icon>
+        Browse Menu
+      </button>
+    </div>
+
+    <div *ngIf="cart().length > 0" class="cart-content">
+      <mat-card *ngFor="let item of cart()" class="cart-item-card">
+        <mat-card-content>
+          <div class="cart-item-details">
+            <div class="cart-item-info">
+              <h3>{{ item.name }}</h3>
+              <p class="item-preferences">{{ item.preferences }}</p>
+              <p class="item-unit-price">{{ item.price | currency }} each</p>
+            </div>
+
+            <div class="cart-item-controls">
+              <div class="quantity-control">
+                <button mat-icon-button (click)="decrement(item)">
+                  <mat-icon>remove</mat-icon>
+                </button>
+                <span class="quantity">{{ item.quantity }}</span>
+                <button mat-icon-button (click)="increment(item)">
+                  <mat-icon>add</mat-icon>
+                </button>
+              </div>
+
+              <button mat-button color="warn" (click)="removeFromCart(item)">
+                <mat-icon>delete</mat-icon>
+                Remove
+              </button>
+            </div>
+          </div>
+        </mat-card-content>
+      </mat-card>
+
+      <mat-card class="cart-summary-card">
+        <mat-card-header>
+          <mat-card-title>Order Summary</mat-card-title>
+        </mat-card-header>
+        <mat-card-content>
+          <mat-list>
+            <mat-list-item>
+              <span matListItemTitle>Subtotal:</span>
+              <span matListItemLine>{{ subtotal() | currency }}</span>
+            </mat-list-item>
+            <mat-list-item>
+              <span matListItemTitle>Tax (8.25%):</span>
+              <span matListItemLine>{{ tax() | currency }}</span>
+            </mat-list-item>
+            <mat-divider></mat-divider>
+            <mat-list-item class="total-row">
+              <span matListItemTitle><strong>Total:</strong></span>
+              <span matListItemLine><strong>{{ total() | currency }}</strong></span>
+            </mat-list-item>
+          </mat-list>
+        </mat-card-content>
+        <mat-card-actions align="end">
+          <button mat-button (click)="goToMenu()">Continue Shopping</button>
+          <button mat-raised-button color="primary" (click)="goToCheckout()">
+            <mat-icon>payment</mat-icon>
+            Proceed to Checkout
+          </button>
+        </mat-card-actions>
+      </mat-card>
+    </div>
+  </div>
+
+  <!-- Checkout View -->
+  <div class="main-container" *ngIf="view() === 'checkout'">
+    <h1 class="page-title">
+      <mat-icon>payment</mat-icon>
+      Checkout
+    </h1>
+
+    <div class="checkout-grid">
+      <div class="checkout-form">
+        <mat-card>
+          <mat-card-header>
+            <mat-card-title>Contact Information</mat-card-title>
+          </mat-card-header>
+          <mat-card-content>
+            <mat-form-field appearance="outline" class="full-width">
+              <mat-label>Full Name</mat-label>
+              <mat-icon matPrefix>person</mat-icon>
+              <input matInput [(ngModel)]="customerName" required>
+            </mat-form-field>
+
+            <mat-form-field appearance="outline" class="full-width">
+              <mat-label>Phone Number</mat-label>
+              <mat-icon matPrefix>phone</mat-icon>
+              <input matInput [(ngModel)]="phone" required>
+            </mat-form-field>
+
+            <mat-form-field appearance="outline" class="full-width">
+              <mat-label>Email Address</mat-label>
+              <mat-icon matPrefix>email</mat-icon>
+              <input matInput type="email" [(ngModel)]="email" required>
+            </mat-form-field>
+
+            <mat-form-field appearance="outline" class="full-width">
+              <mat-label>Catering Date</mat-label>
+              <mat-icon matPrefix>event</mat-icon>
+              <input matInput type="date" [(ngModel)]="cateringDate">
+            </mat-form-field>
+          </mat-card-content>
+        </mat-card>
+
+        <mat-card>
+          <mat-card-header>
+            <mat-card-title>Payment Information</mat-card-title>
+          </mat-card-header>
+          <mat-card-content>
+            <mat-form-field appearance="outline" class="full-width">
+              <mat-label>Card Number</mat-label>
+              <mat-icon matPrefix>credit_card</mat-icon>
+              <input matInput [(ngModel)]="cardNumber" placeholder="1234 5678 9012 3456" required>
+            </mat-form-field>
+
+            <mat-form-field appearance="outline" class="full-width">
+              <mat-label>Name on Card</mat-label>
+              <input matInput [(ngModel)]="cardName" required>
+            </mat-form-field>
+
+            <mat-form-field appearance="outline" class="full-width">
+              <mat-label>Expiry Date</mat-label>
+              <input matInput [(ngModel)]="expiry" placeholder="MM/YY" required>
+            </mat-form-field>
+          </mat-card-content>
+        </mat-card>
+
+        <mat-chip-set *ngIf="message()">
+          <mat-chip color="warn">
+            <mat-icon>error</mat-icon>
+            {{ message() }}
+          </mat-chip>
+        </mat-chip-set>
+
+        <div class="checkout-actions">
+          <button mat-button (click)="goToCart()">
+            <mat-icon>arrow_back</mat-icon>
+            Back to Cart
+          </button>
+          <button mat-raised-button color="primary" (click)="submitOrder()">
+            <mat-icon>check_circle</mat-icon>
+            Place Order
+          </button>
+        </div>
+      </div>
+
+      <div class="order-summary-sidebar">
+        <mat-card>
+          <mat-card-header>
+            <mat-card-title>Order Summary</mat-card-title>
+          </mat-card-header>
+          <mat-card-content>
+            <mat-list>
+              <mat-list-item *ngFor="let item of cart()">
+                <span matListItemTitle>{{ item.quantity }}× {{ item.name }}</span>
+                <span matListItemLine>{{ item.price * item.quantity | currency }}</span>
+              </mat-list-item>
+              <mat-divider></mat-divider>
+              <mat-list-item class="total-row">
+                <span matListItemTitle><strong>Total:</strong></span>
+                <span matListItemLine><strong>{{ total() | currency }}</strong></span>
+              </mat-list-item>
+            </mat-list>
+          </mat-card-content>
+        </mat-card>
+      </div>
+    </div>
+  </div>
+
+  <!-- Confirmation View -->
+  <div class="main-container" *ngIf="view() === 'confirmation'">
+    <div class="confirmation-content">
+      <mat-card class="confirmation-card">
+        <mat-icon class="success-icon">check_circle</mat-icon>
+        <mat-card-header>
+          <mat-card-title>Order Confirmed!</mat-card-title>
+          <mat-card-subtitle>Thank you for your order</mat-card-subtitle>
+        </mat-card-header>
+        <mat-card-content>
+          <p>We'll contact you shortly to confirm the details.</p>
+          <mat-list *ngIf="lastOrder()">
+            <mat-list-item>
+              <span matListItemTitle>Order ID:</span>
+              <span matListItemLine>{{ lastOrder()!.id }}</span>
+            </mat-list-item>
+            <mat-list-item>
+              <span matListItemTitle>Total:</span>
+              <span matListItemLine>{{ lastOrder()!.total | currency }}</span>
+            </mat-list-item>
+            <mat-list-item>
+              <span matListItemTitle>Status:</span>
+              <mat-chip>{{ lastOrder()!.status }}</mat-chip>
+            </mat-list-item>
+          </mat-list>
+        </mat-card-content>
+        <mat-card-actions>
+          <div style="display: flex; justify-content: center; width: 100%;">
+            <button mat-raised-button color="primary" (click)="startAnotherOrder()">
+              <mat-icon>restaurant_menu</mat-icon>
+              Start Another Order
+            </button>
+          </div>
+        </mat-card-actions>
+      </mat-card>
+    </div>
+  </div>
+</ng-template>

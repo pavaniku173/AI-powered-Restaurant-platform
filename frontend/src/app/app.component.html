@@ -1,20 +1,246 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Restaurant App</title>
-  <link rel="icon" href="/favicon.ico" />
-  <style>
-    /* Your CSS styles here */
-  </style>
-</head>
-<body>
-  <app-root></app-root>
-  <footer class="footer">
-    <div class="container">
-      &copy; {{ currentYear }} Restaurant App. All rights reserved.
+<ng-container *ngIf="!authService.isAuthenticated(); else mainApp">
+  <app-auth></app-auth>
+</ng-container>
+
+<ng-template #mainApp>
+  <header class="site-header">
+    <nav class="nav-bar">
+      <div class="brand">
+        <h1>🌮 Catering Fiesta</h1>
+      </div>
+      <div class="nav-actions">
+        <div class="user-info" *ngIf="authService.currentUser() as user">
+          <span class="welcome-text">Welcome, {{ user.username }}!</span>
+          <span class="user-role" *ngIf="authService.canManageMenu()">
+            {{ authService.isAdmin() ? '👑 Admin' : '📊 Manager' }}
+          </span>
+        </div>
+        <button class="btn-nav" (click)="goToMenu()" [class.active]="view() === 'menu'">
+          Menu
+        </button>
+        <button class="btn-nav" (click)="goToCart()" [class.active]="view() === 'cart'">
+          Cart
+          <span class="cart-badge" *ngIf="itemCount() > 0">{{ itemCount() }}</span>
+        </button>
+        <button class="btn-logout" (click)="logout()">
+          Logout
+        </button>
+      </div>
+    </nav>
+  </header>
+
+  <div class="banner" *ngIf="view() === 'menu'">
+    <h2>Order for your next party or gathering</h2>
+    <p *ngIf="!loading()">{{ menuItems().length }} packages available</p>
+    <p *ngIf="loading()">Loading menu...</p>
+    <div class="alert" *ngIf="message()">{{ message() }}</div>
+  </div>
+
+  <main class="menu-page" *ngIf="view() === 'menu'">
+    <section class="menu-grid">
+      <article class="menu-card" *ngFor="let card of menuCards()">
+        <div class="card-image">
+          <img [src]="card.photo" [alt]="card.item.name" />
+          <span class="badge">{{ card.badge }}</span>
+        </div>
+        <div class="card-body">
+          <h3>{{ card.item.name }}</h3>
+          <p class="category">{{ card.item.category }}</p>
+          <p class="description">{{ card.item.description }}</p>
+          <div class="card-footer">
+            <span class="price">{{ card.item.price | currency }}</span>
+            <button class="btn-add" (click)="openOptions(card.item)">
+              Customize
+            </button>
+          </div>
+        </div>
+      </article>
+    </section>
+  </main>
+
+  <aside class="customization-modal" *ngIf="selectedItem()" (click)="closeOptions()">
+    <div class="modal-content" (click)="$event.stopPropagation()">
+      <button class="btn-close" (click)="closeOptions()">×</button>
+      <div class="modal-image">
+        <img [src]="selectedPhoto()" [alt]="selectedItem()!.name" />
+      </div>
+      <div class="modal-body">
+        <h2>{{ selectedItem()!.name }}</h2>
+        <p>{{ selectedItem()!.description }}</p>
+
+        <div class="toppings-section">
+          <h3>Favorite toppings</h3>
+          <div class="toppings-grid">
+            <label *ngFor="let topping of favoriteToppings" class="topping-option">
+              <input
+                type="checkbox"
+                [checked]="selectedToppings().includes(topping.name)"
+                (change)="toggleTopping(topping.name)"
+              />
+              <span>{{ topping.name }} (+{{ topping.price | currency }})</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="notes-section">
+          <label for="customization-note">Special instructions</label>
+          <textarea
+            id="customization-note"
+            rows="3"
+            placeholder="Dietary preferences, allergies, serving suggestions..."
+            [value]="customizationNote()"
+            (input)="customizationNote.set($any($event.target).value)"
+          ></textarea>
+          <p class="note-fee" *ngIf="customizationNote().trim()">
+            Note: Custom requests may add a {{ customizationPrice() | currency }} fee.
+          </p>
+        </div>
+
+        <div class="price-breakdown">
+          <div class="price-row">
+            <span>Base price:</span>
+            <span>{{ selectedBasePrice() | currency }}</span>
+          </div>
+          <div class="price-row" *ngIf="selectedToppingsPrice() > 0">
+            <span>Toppings:</span>
+            <span>+{{ selectedToppingsPrice() | currency }}</span>
+          </div>
+          <div class="price-row" *ngIf="customizationPrice() > 0">
+            <span>Custom note:</span>
+            <span>+{{ customizationPrice() | currency }}</span>
+          </div>
+          <div class="price-row total">
+            <span>Price per tray:</span>
+            <span>{{ customizedUnitPrice() | currency }}</span>
+          </div>
+        </div>
+
+        <button class="btn-add-cart" (click)="addToCart()">
+          Add to cart
+        </button>
+      </div>
     </div>
+  </aside>
+
+  <main class="cart-page" *ngIf="view() === 'cart'">
+    <h2>Your cart</h2>
+    <div *ngIf="cart().length === 0" class="empty-cart">
+      <p>Your cart is empty</p>
+      <button class="btn-primary" (click)="goToMenu()">Browse menu</button>
+    </div>
+
+    <div *ngIf="cart().length > 0">
+      <div class="cart-item" *ngFor="let item of cart()">
+        <div class="item-info">
+          <h3>{{ item.name }}</h3>
+          <p class="item-preferences">{{ item.preferences }}</p>
+          <p class="item-price">{{ item.price | currency }} each</p>
+        </div>
+        <div class="item-controls">
+          <button class="btn-qty" (click)="decrement(item)">−</button>
+          <span class="qty">{{ item.quantity }}</span>
+          <button class="btn-qty" (click)="increment(item)">+</button>
+          <button class="btn-remove" (click)="removeFromCart(item)">Remove</button>
+        </div>
+      </div>
+
+      <div class="cart-summary">
+        <div class="summary-row">
+          <span>Subtotal:</span>
+          <span>{{ subtotal() | currency }}</span>
+        </div>
+        <div class="summary-row">
+          <span>Tax (8.25%):</span>
+          <span>{{ tax() | currency }}</span>
+        </div>
+        <div class="summary-row total">
+          <span>Total:</span>
+          <span>{{ total() | currency }}</span>
+        </div>
+      </div>
+
+      <div class="cart-actions">
+        <button class="btn-secondary" (click)="goToMenu()">Continue shopping</button>
+        <button class="btn-primary" (click)="goToCheckout()">Proceed to checkout</button>
+      </div>
+    </div>
+  </main>
+
+  <main class="checkout-page" *ngIf="view() === 'checkout'">
+    <h2>Checkout</h2>
+    <form class="checkout-form">
+      <fieldset>
+        <legend>Contact information</legend>
+        <label>
+          Name
+          <input type="text" [(ngModel)]="customerName" name="name" required />
+        </label>
+        <label>
+          Phone
+          <input type="tel" [(ngModel)]="phone" name="phone" required />
+        </label>
+        <label>
+          Email
+          <input type="email" [(ngModel)]="email" name="email" required />
+        </label>
+        <label>
+          Catering date
+          <input type="date" [(ngModel)]="cateringDate" name="date" />
+        </label>
+      </fieldset>
+
+      <fieldset>
+        <legend>Payment</legend>
+        <label>
+          Card number
+          <input type="text" [(ngModel)]="cardNumber" name="cardNumber" placeholder="1234 5678 9012 3456" required />
+        </label>
+        <label>
+          Name on card
+          <input type="text" [(ngModel)]="cardName" name="cardName" required />
+        </label>
+        <label>
+          Expiry
+          <input type="text" [(ngModel)]="expiry" name="expiry" placeholder="MM/YY" required />
+        </label>
+      </fieldset>
+
+      <div class="order-summary">
+        <h3>Order summary</h3>
+        <div *ngFor="let item of cart()" class="summary-item">
+          <span>{{ item.quantity }}× {{ item.name }}</span>
+          <span>{{ item.price * item.quantity | currency }}</span>
+        </div>
+        <div class="summary-total">
+          <span>Total:</span>
+          <span>{{ total() | currency }}</span>
+        </div>
+      </div>
+
+      <div class="alert" *ngIf="message()">{{ message() }}</div>
+
+      <div class="checkout-actions">
+        <button type="button" class="btn-secondary" (click)="goToCart()">Back to cart</button>
+        <button type="button" class="btn-primary" (click)="submitOrder()">Place order</button>
+      </div>
+    </form>
+  </main>
+
+  <main class="confirmation-page" *ngIf="view() === 'confirmation'">
+    <div class="confirmation-card">
+      <div class="success-icon">✓</div>
+      <h2>Order confirmed!</h2>
+      <p>Thank you for your order. We'll contact you shortly to confirm details.</p>
+      <div class="order-details" *ngIf="lastOrder()">
+        <p><strong>Order ID:</strong> {{ lastOrder()!.id }}</p>
+        <p><strong>Total:</strong> {{ lastOrder()!.total | currency }}</p>
+        <p><strong>Status:</strong> {{ lastOrder()!.status }}</p>
+      </div>
+      <button class="btn-primary" (click)="startAnotherOrder()">Start another order</button>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <p>&copy; 2024 Catering Fiesta. All rights reserved.</p>
   </footer>
-  <script type="module" src="/src/main.ts"></script>
-</body>
+</ng-template>

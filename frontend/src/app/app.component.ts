@@ -1,8 +1,21 @@
 import { CommonModule, CurrencyPipe } from '@angular/common';
 import { Component, OnInit, computed, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { MatToolbarModule } from '@angular/material/toolbar';
+import { MatButtonModule } from '@angular/material/button';
+import { MatIconModule } from '@angular/material/icon';
+import { MatCardModule } from '@angular/material/card';
+import { MatChipsModule } from '@angular/material/chips';
+import { MatBadgeModule } from '@angular/material/badge';
+import { MatProgressBarModule } from '@angular/material/progress-bar';
+import { MatListModule } from '@angular/material/list';
+import { MatDividerModule } from '@angular/material/divider';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
 import { CartItem, MenuItem, RestaurantOrder } from './models';
 import { RestaurantApiService } from './restaurant-api.service';
+import { AuthService } from './auth/auth.service';
+import { AuthComponent } from './auth/auth.component';
 
 type AppView = 'menu' | 'cart' | 'checkout' | 'confirmation';
 
@@ -20,9 +33,25 @@ interface ToppingOption {
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports: [CommonModule, CurrencyPipe, FormsModule],
-  templateUrl: './app.component.html',
-  styleUrl: './app.component.css'
+  imports: [
+    CommonModule,
+    CurrencyPipe,
+    FormsModule,
+    AuthComponent,
+    MatToolbarModule,
+    MatButtonModule,
+    MatIconModule,
+    MatCardModule,
+    MatChipsModule,
+    MatBadgeModule,
+    MatProgressBarModule,
+    MatListModule,
+    MatDividerModule,
+    MatFormFieldModule,
+    MatInputModule
+  ],
+  templateUrl: './app-material.component.html',
+  styleUrl: './app-material.component.css'
 })
 export class AppComponent implements OnInit {
   readonly favoriteToppings: ToppingOption[] = [
@@ -91,7 +120,10 @@ export class AppComponent implements OnInit {
     }));
   });
 
-  constructor(private readonly api: RestaurantApiService) {}
+  constructor(
+    private readonly api: RestaurantApiService,
+    public readonly authService: AuthService
+  ) {}
 
   ngOnInit(): void {
     this.loadData();
@@ -290,5 +322,11 @@ export class AppComponent implements OnInit {
 
   toppingPrice(topping: string): number {
     return this.favoriteToppings.find((option) => option.name === topping)?.price ?? 0;
+  }
+
+  logout(): void {
+    this.authService.logout();
+    this.cart.set([]);
+    this.view.set('menu');
   }
 }

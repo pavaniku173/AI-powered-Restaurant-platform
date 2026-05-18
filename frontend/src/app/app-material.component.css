@@ -1,0 +1,389 @@
+/* Material Theme Styles for Restaurant App */
+
+:host {
+  display: block;
+  min-height: 100vh;
+  background: #fafafa;
+}
+
+/* Toolbar */
+.app-toolbar {
+  position: sticky;
+  top: 0;
+  z-index: 1000;
+}
+
+.app-title {
+  font-size: 20px;
+  font-weight: 500;
+  margin-left: 8px;
+}
+
+.spacer {
+  flex: 1 1 auto;
+}
+
+.user-info-material {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-right: 16px;
+  padding: 8px 16px;
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 4px;
+}
+
+.username {
+  font-size: 14px;
+}
+
+.role-chip {
+  font-size: 11px;
+  height: 24px;
+  min-height: 24px;
+}
+
+.active-tab {
+  background: rgba(255, 255, 255, 0.15);
+}
+
+/* Main Container */
+.main-container {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 24px;
+}
+
+/* Banner */
+.banner-material {
+  text-align: center;
+  padding: 48px 24px;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: white;
+  border-radius: 8px;
+  margin-bottom: 32px;
+}
+
+.banner-material h1 {
+  margin: 0 0 16px 0;
+  font-size: 32px;
+  font-weight: 400;
+}
+
+.banner-material p {
+  margin: 8px 0;
+  font-size: 18px;
+  opacity: 0.9;
+}
+
+/* Menu Grid */
+.menu-grid-material {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 24px;
+}
+
+.menu-card-material {
+  position: relative;
+  transition: transform 0.2s ease-in-out;
+  cursor: pointer;
+}
+
+.menu-card-material:hover {
+  transform: translateY(-4px);
+}
+
+.menu-image {
+  height: 200px;
+  object-fit: cover;
+}
+
+.badge-chip {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  z-index: 1;
+}
+
+mat-card-actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 16px !important;
+}
+
+.price-tag {
+  font-size: 24px;
+  font-weight: 500;
+  color: #3f51b5;
+}
+
+/* Customization Dialog */
+.modal-backdrop {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 2000;
+  padding: 20px;
+}
+
+.customization-dialog {
+  max-width: 600px;
+  width: 100%;
+  max-height: 90vh;
+  overflow-y: auto;
+  position: relative;
+}
+
+.close-button {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 1;
+}
+
+.dialog-image {
+  height: 250px;
+  object-fit: cover;
+}
+
+.section-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 24px 0 16px 0;
+  font-size: 18px;
+  font-weight: 500;
+}
+
+.topping-price {
+  color: #666;
+  font-size: 14px;
+  margin-left: 8px;
+}
+
+.full-width {
+  width: 100%;
+}
+
+.price-summary {
+  margin-top: 24px;
+}
+
+.total-item {
+  background: #f5f5f5;
+  margin-top: 8px;
+}
+
+/* Cart */
+.empty-state {
+  text-align: center;
+  padding: 64px 24px;
+}
+
+.empty-icon {
+  font-size: 120px;
+  width: 120px;
+  height: 120px;
+  color: #ccc;
+  margin: 0 auto 24px;
+}
+
+.empty-state h2 {
+  margin: 16px 0;
+  font-size: 24px;
+  font-weight: 400;
+}
+
+.empty-state p {
+  margin: 8px 0 24px 0;
+  color: #666;
+}
+
+.cart-content {
+  display: grid;
+  gap: 16px;
+}
+
+.cart-item-card {
+  margin-bottom: 16px;
+}
+
+.cart-item-details {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+}
+
+.cart-item-info {
+  flex: 1;
+}
+
+.cart-item-info h3 {
+  margin: 0 0 8px 0;
+  font-size: 18px;
+}
+
+.item-preferences {
+  color: #666;
+  font-size: 14px;
+  margin: 4px 0;
+}
+
+.item-unit-price {
+  color: #999;
+  font-size: 14px;
+  margin: 4px 0;
+}
+
+.cart-item-controls {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.quantity-control {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.quantity {
+  font-size: 18px;
+  font-weight: 500;
+  min-width: 40px;
+  text-align: center;
+}
+
+.cart-summary-card {
+  margin-top: 24px;
+  background: #f5f5f5;
+}
+
+.total-row {
+  background: #e3f2fd;
+  margin-top: 8px;
+}
+
+/* Checkout */
+.page-title {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 32px 0;
+  font-size: 32px;
+  font-weight: 400;
+}
+
+.checkout-grid {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: 24px;
+}
+
+@media (max-width: 968px) {
+  .checkout-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.checkout-form {
+  display: grid;
+  gap: 24px;
+}
+
+.checkout-actions {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 24px;
+}
+
+.order-summary-sidebar mat-card {
+  position: sticky;
+  top: 88px;
+}
+
+/* Confirmation */
+.confirmation-content {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 60vh;
+}
+
+.confirmation-card {
+  max-width: 500px;
+  text-align: center;
+}
+
+.success-icon {
+  font-size: 80px;
+  width: 80px;
+  height: 80px;
+  color: #4caf50;
+  margin: 0 auto 24px;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+  .menu-grid-material {
+    grid-template-columns: 1fr;
+  }
+
+  .cart-item-details {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .cart-item-controls {
+    flex-direction: row;
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .app-title {
+    font-size: 16px;
+  }
+
+  .user-info-material {
+    display: none;
+  }
+}
+
+/* Material Overrides */
+mat-card {
+  margin-bottom: 0;
+}
+
+mat-list-item {
+  height: auto !important;
+}
+
+mat-chip {
+  font-size: 12px;
+}
+
+/* Animation */
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.menu-card-material,
+.cart-item-card {
+  animation: fadeIn 0.3s ease-out;
+}
